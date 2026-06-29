@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Декомпозиція запуску — Краще Перезняти</title>
+<style>
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f2;
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b6b66;
+    --border: #e3e2dc;
+    --accent: #185fa5;
+    --accent-bg: #e6f1fb;
+    --coral: #d85a30;
+    --coral-bg: #faece7;
+    --teal: #0f6e56;
+    --teal-bg: #e1f5ee;
+    --gray-bg: #f1efe8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 2rem 1rem;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 1.5rem; }
+  .plan-pill { border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 500; background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-primary); cursor: pointer; }
+  .plan-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .input-block { display:flex; flex-direction:column; gap:4px; min-width:140px; }
+  .input-label { font-size:12px; color: var(--text-secondary); }
+  input[type=number] { height: 36px; border-radius: 8px; border: 1px solid var(--border); padding: 0 10px; font-size: 14px; background: var(--bg-primary); color: var(--text-primary); }
+  .metric-card { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; border: 1px solid var(--border); }
+  .metric-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .metric-value { font-size: 24px; font-weight: 600; }
+  .card { background: var(--bg-primary); border-radius: 12px; border: 1px solid var(--border); padding: 1.25rem; margin-bottom: 1.5rem; }
+  .section-title { font-size:13px; color: var(--text-secondary); margin-bottom:8px; }
+  table { width:100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align:left; padding:6px 4px; color: var(--text-secondary); font-weight:500; border-bottom: 1px solid var(--border); }
+  td { padding:6px 4px; border-bottom: 1px solid var(--border); }
+  .ts { color: var(--text-secondary); }
+  .th { color: var(--text-primary); }
+  .grid { display:grid; gap:12px; }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); }
+  .flex { display:flex; gap:8px; flex-wrap: wrap; }
+  .cost-input { width:70px; text-align:right; height: 30px; border-radius: 6px; border: 1px solid var(--border); }
+  footer { text-align:center; font-size:12px; color: var(--text-secondary); margin-top: 2rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Декомпозиція запуску — Краще Перезняти (29.06 → 29.07)</h1>
+
+  <div class="card">
+    <div class="flex" id="plan-pills" style="margin-bottom:1.5rem;">
+      <button class="plan-pill" data-plan="333">333 продажів · <span class="pill-rev"></span></button>
+      <button class="plan-pill" data-plan="400">400 продажів · <span class="pill-rev"></span></button>
+      <button class="plan-pill" data-plan="500">500 продажів · <span class="pill-rev"></span></button>
+      <button class="plan-pill" data-plan="600">600 продажів · <span class="pill-rev"></span></button>
+    </div>
+
+    <div class="flex" style="margin-bottom:1.5rem;">
+      <div class="input-block">
+        <label class="input-label">План продажів (шт)</label>
+        <input type="number" id="in-plan" value="333" step="1" min="1">
+      </div>
+      <div class="input-block">
+        <label class="input-label">Середній чек ($)</label>
+        <input type="number" id="in-check" value="250" step="1" min="1">
+      </div>
+      <div class="input-block">
+        <label class="input-label">CTR показ→клік (%)</label>
+        <input type="number" id="in-ctr" value="1.44" step="0.01" min="0">
+      </div>
+      <div class="input-block">
+        <label class="input-label">Конверсія клік→лід (%)</label>
+        <input type="number" id="in-crlead" value="25.78" step="0.01" min="0">
+      </div>
+      <div class="input-block">
+        <label class="input-label">Конверсія лід→продаж (%)</label>
+        <input type="number" id="in-crsale" value="1.14" step="0.01" min="0.01">
+      </div>
+      <div class="input-block">
+        <label class="input-label">Вартість ліда CPL ($)</label>
+        <input type="number" id="in-cpl" value="1.08" step="0.01" min="0">
+      </div>
+    </div>
+
+    <div class="grid grid-4" style="margin-bottom:1.5rem;">
+      <div class="metric-card"><div class="metric-label">Виручка плану</div><div class="metric-value" id="m-revenue"></div></div>
+      <div class="metric-card"><div class="metric-label">Бюджет на трафік</div><div class="metric-value" id="m-budget"></div></div>
+      <div class="metric-card"><div class="metric-label">ROI</div><div class="metric-value" id="m-roi"></div></div>
+      <div class="metric-card"><div class="metric-label">Лідів потрібно</div><div class="metric-value" id="m-leads"></div></div>
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="section-title">Воронка: показ → клік → лід → продаж</div>
+      <div class="flex" id="funnel"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Тижневий план з накопиченням (форма розподілу — за реальною кривою попереднього запуску)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Тиждень</th>
+          <th style="text-align:right;">Лідів</th>
+          <th style="text-align:right;">Продажів</th>
+          <th style="text-align:right;">Бюджет</th>
+          <th style="text-align:right;">Сума</th>
+          <th style="padding-left:16px; width:140px;">Накопич. %</th>
+        </tr>
+      </thead>
+      <tbody id="week-body"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Накопичена виручка по днях (29.06 → 29.07)</div>
+    <div style="position:relative; width:100%; height:260px;">
+      <canvas id="dailyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Юніт-економіка проекту — редагуйте % витрат</div>
+    <table style="margin-bottom:1rem;">
+      <thead>
+        <tr>
+          <th>Стаття</th>
+          <th style="text-align:right; width:100px;">% від виручки</th>
+          <th style="text-align:right;">$ на план</th>
+        </tr>
+      </thead>
+      <tbody id="cost-body"></tbody>
+    </table>
+    <div class="grid grid-4">
+      <div class="metric-card"><div class="metric-label">Витрати разом</div><div class="metric-value" id="u-costs"></div></div>
+      <div class="metric-card"><div class="metric-label">Чистий прибуток</div><div class="metric-value" id="u-net"></div></div>
+      <div class="metric-card"><div class="metric-label">Маржа</div><div class="metric-value" id="u-margin"></div></div>
+    </div>
+  </div>
+
+  <footer>Декомпозиція розрахована на основі даних реальних рекламних кампаній. Усі цифри редаговані.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const WEIGHTS = [0.009097,0.011265,0.022839,0.022452,0.024155,0.038904,0.035265,0.037123,0.034684,0.049046,0.047304,0.035459,0.04893,0.042039,0.021058,0.032478,0.039794,0.020284,0.030504,0.040491,0.036233,0.036078,0.035768,0.035381,0.040452,0.029613,0.030504,0.027678,0.023071,0.031394,0.030658];
+
+const COST_ITEMS = [
+  ["Возвраты", 0.58],
+  ["Зарплата", 14.91],
+  ["Сервіси", 1.51],
+  ["Зйомка", 0.20],
+  ["Телефонія", 0.03],
+  ["Податки", 1.29],
+  ["Інше", 0.04],
+  ["Фінанси", 2.93]
+];
+
+const dates = [];
+const start = new Date(2026,5,29);
+for (let i=0;i<31;i++){ const d = new Date(start); d.setDate(start.getDate()+i); dates.push(d.toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'})); }
+
+const weekRanges = [[0,7,'Тиждень 1 (29.06-05.07)'],[7,14,'Тиждень 2 (06.07-12.07)'],[14,21,'Тиждень 3 (13.07-19.07)'],[21,28,'Тиждень 4 (20.07-26.07)'],[28,31,'Тиждень 5 (27.07-29.07)']];
+
+const fmt = (n) => Math.round(n).toLocaleString('uk-UA');
+const num = (id) => parseFloat(document.getElementById(id).value) || 0;
+
+const costBody = document.getElementById('cost-body');
+costBody.innerHTML = '';
+COST_ITEMS.forEach(([name,pct],i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${name}</td>
+    <td style="text-align:right;"><input type="number" class="cost-input" data-idx="${i}" value="${pct}" step="0.01"></td>
+    <td style="text-align:right;" class="cost-usd" data-idx="${i}">—</td>`;
+  costBody.appendChild(tr);
+});
+const marketingRow = document.createElement('tr');
+marketingRow.innerHTML = `<td>Маркетинг (за CPL воронки)</td><td style="text-align:right; color:var(--text-secondary);">розрах.</td><td style="text-align:right;" id="cost-marketing-usd">—</td>`;
+costBody.insertBefore(marketingRow, costBody.firstChild);
+
+let chart;
+function recalc(){
+  const plan = num('in-plan');
+  const check = num('in-check');
+  const ctr = num('in-ctr')/100;
+  const crLead = num('in-crlead')/100;
+  const crSale = num('in-crsale')/100;
+  const cpl = num('in-cpl');
+
+  const revenue = plan*check;
+  const leadsNeeded = crSale > 0 ? plan/crSale : 0;
+  const clicksNeeded = crLead > 0 ? leadsNeeded/crLead : 0;
+  const impressionsNeeded = ctr > 0 ? clicksNeeded/ctr : 0;
+  const budget = leadsNeeded*cpl;
+  const roi = budget > 0 ? ((revenue-budget)/budget*100) : 0;
+
+  document.getElementById('m-revenue').textContent = '$' + fmt(revenue);
+  document.getElementById('m-budget').textContent = '$' + fmt(budget);
+  document.getElementById('m-roi').textContent = roi.toFixed(1) + '%';
+  document.getElementById('m-leads').textContent = fmt(leadsNeeded);
+
+  document.querySelectorAll('.plan-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.plan === String(plan));
+    p.querySelector('.pill-rev').textContent = '$' + fmt(parseFloat(p.dataset.plan)*check);
+  });
+
+  const funnelEl = document.getElementById('funnel');
+  funnelEl.innerHTML = '';
+  const stages = [["Показів",impressionsNeeded,'var(--gray-bg)','var(--text-primary)'],["Кліків",clicksNeeded,'var(--accent-bg)','var(--accent)'],["Лідів",leadsNeeded,'var(--teal-bg)','var(--teal)'],["Продажів",plan,'var(--coral-bg)','var(--coral)']];
+  stages.forEach(([label,val,bg,fg]) => {
+    const box = document.createElement('div');
+    box.style.flex = '1';
+    box.style.borderRadius = '8px';
+    box.style.padding = '10px 8px';
+    box.style.textAlign = 'center';
+    box.style.background = bg;
+    box.innerHTML = '<div style="font-size:11px; color:'+fg+';">'+label+'</div><div style="font-size:14px; font-weight:600; color:'+fg+';">'+fmt(val)+'</div>';
+    funnelEl.appendChild(box);
+  });
+
+  const weekBody = document.getElementById('week-body');
+  weekBody.innerHTML = '';
+  let cumPct = 0;
+  const dailyCumRevenue = [];
+  let cumRevenue = 0;
+  weekRanges.forEach(([s,e,label]) => {
+    const wWeight = WEIGHTS.slice(s,e).reduce((a,b)=>a+b,0);
+    const wLeads = leadsNeeded*wWeight;
+    const wSales = plan*wWeight;
+    const wBudget = budget*wWeight;
+    const wRevenue = revenue*wWeight;
+    cumPct += wWeight*100;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${label}</td>
+      <td style="text-align:right;">${fmt(wLeads)}</td>
+      <td style="text-align:right;">${wSales.toFixed(1)}</td>
+      <td style="text-align:right;">$${fmt(wBudget)}</td>
+      <td style="text-align:right;">$${fmt(wRevenue)}</td>
+      <td style="padding-left:16px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div style="flex:1; background:var(--bg-secondary); border-radius:4px; height:6px; overflow:hidden;">
+            <div style="width:${Math.min(cumPct,100)}%; height:100%; background:var(--accent);"></div>
+          </div>
+          <span style="font-size:11px; color:var(--text-secondary); min-width:32px;">${cumPct.toFixed(0)}%</span>
+        </div>
+      </td>`;
+    weekBody.appendChild(tr);
+  });
+
+  WEIGHTS.forEach(w => { cumRevenue += revenue*w; dailyCumRevenue.push(cumRevenue); });
+
+  const ctx = document.getElementById('dailyChart');
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: 'Накопичена виручка',
+        data: dailyCumRevenue,
+        borderColor: '#185FA5',
+        backgroundColor: 'rgba(24,95,165,0.1)',
+        fill: true,
+        tension: 0.25,
+        pointRadius: 0,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false } },
+        y: { ticks: { callback: (v) => '$' + Math.round(v/1000) + 'k' }, grid: { color: 'rgba(150,150,150,0.15)' } }
+      }
+    }
+  });
+
+  let otherCosts = 0;
+  document.querySelectorAll('.cost-input').forEach((inp) => {
+    const idx = inp.dataset.idx;
+    const pct = parseFloat(inp.value) || 0;
+    const usd = revenue*pct/100;
+    otherCosts += usd;
+    document.querySelector(`.cost-usd[data-idx="${idx}"]`).textContent = '−$' + fmt(usd);
+  });
+  document.getElementById('cost-marketing-usd').textContent = '−$' + fmt(budget);
+
+  const totalCosts = otherCosts + budget;
+  const net = revenue - totalCosts;
+  document.getElementById('u-costs').textContent = '$' + fmt(totalCosts);
+  document.getElementById('u-net').textContent = '$' + fmt(net);
+  document.getElementById('u-margin').textContent = (revenue>0 ? (net/revenue*100).toFixed(1) : 0) + '%';
+}
+
+document.getElementById('plan-pills').addEventListener('click', (e) => {
+  const btn = e.target.closest('.plan-pill');
+  if (!btn) return;
+  document.getElementById('in-plan').value = btn.dataset.plan;
+  recalc();
+});
+
+document.querySelectorAll('#in-plan,#in-check,#in-ctr,#in-crlead,#in-crsale,#in-cpl').forEach(el => el.addEventListener('input', recalc));
+document.addEventListener('input', (e) => { if (e.target.classList.contains('cost-input')) recalc(); });
+
+recalc();
+</script>
+</body>
+</html>
